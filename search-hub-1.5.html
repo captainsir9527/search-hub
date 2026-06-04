@@ -1,0 +1,399 @@
+﻿<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SearchHub 1.5 — 聚合搜索</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Noto+Sans+SC:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  /* 明亮模式（默认） */
+  :root {
+    --bg: #ffffff;
+    --surface: #f8f9fa;
+    --surface2: #e9ecef;
+    --border: rgba(0,0,0,0.08);
+    --border2: rgba(0,0,0,0.15);
+    --text: #212529;
+    --muted: #6c757d;
+    --accent: #2d8a4e;
+    --accent2: #34a058;
+    --header-h: 52px;
+  }
+
+  /* 暗色模式 */
+  [data-theme="dark"] {
+    --bg: #0e0e10;
+    --surface: #17171a;
+    --surface2: #1f1f24;
+    --border: rgba(255,255,255,0.07);
+    --border2: rgba(255,255,255,0.13);
+    --text: #e8e8ec;
+    --muted: #6b6b78;
+    --accent: #3dd68c;
+    --accent2: #5be0a0;
+  }
+
+  html, body { height: 100%; overflow: hidden; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Noto Sans SC', sans-serif;
+    font-size: 14px;
+    transition: background 0.3s, color 0.3s;
+  }
+
+  /* ── HEADER ── */
+  header {
+    height: var(--header-h);
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0;
+    padding: 0 12px;
+    background: var(--surface);
+    position: relative;
+    z-index: 10;
+    transition: background 0.3s, border-color 0.3s;
+  }
+
+  .logo {
+    font-family: 'DM Mono', monospace;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--accent);
+    letter-spacing: 0.04em;
+    white-space: nowrap;
+    flex-shrink: 0;
+    margin-right: 10px;
+    transition: color 0.3s;
+  }
+
+  .search-bar {
+    display: flex;
+    align-items: center;
+    background: var(--surface2);
+    border: 1px solid var(--border2);
+    border-radius: 8px;
+    overflow: hidden;
+    transition: border-color 0.2s, background 0.3s;
+    width: 360px;
+    flex-shrink: 0;
+  }
+  .search-bar:focus-within { border-color: var(--accent); }
+  .search-bar input {
+    flex: 1;
+    background: none;
+    border: none;
+    outline: none;
+    color: var(--text);
+    font-family: 'Noto Sans SC', sans-serif;
+    font-size: 13px;
+    padding: 0 10px;
+    height: 34px;
+    transition: color 0.3s;
+  }
+  .search-bar input::placeholder { color: var(--muted); }
+  .search-bar button {
+    background: var(--accent);
+    border: none;
+    color: #fff;
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 0.06em;
+    padding: 0 12px;
+    height: 34px;
+    cursor: pointer;
+    transition: background 0.15s;
+  }
+  .search-bar button:hover { background: var(--accent2); }
+
+  /* SITE TABS */
+  .site-tabs {
+    display: flex;
+    gap: 2px;
+    overflow-x: auto;
+    scrollbar-width: none;
+    flex: none;
+    min-width: 0;
+    margin-left: 8px;
+  }
+  .site-tabs::-webkit-scrollbar { display: none; }
+  .site-tab {
+    background: none;
+    border: 1px solid transparent;
+    border-radius: 6px;
+    color: var(--muted);
+    font-size: 11px;
+    padding: 4px 8px;
+    cursor: pointer;
+    transition: all 0.15s;
+    white-space: nowrap;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    flex-shrink: 0;
+  }
+  .site-tab:hover { border-color: var(--accent); color: var(--text); }
+  .site-tab img {
+    width: 12px;
+    height: 12px;
+    border-radius: 2px;
+  }
+
+  /* THEME TOGGLE */
+  .theme-toggle {
+    background: none;
+    border: 1px solid var(--border2);
+    border-radius: 6px;
+    color: var(--muted);
+    font-size: 14px;
+    width: 32px;
+    height: 32px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.15s;
+    flex-shrink: 0;
+    margin-left: 8px;
+  }
+  .theme-toggle:hover { border-color: var(--accent); color: var(--accent); }
+
+  /* ── PANELS GRID ── */
+  .panels-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    height: calc(100vh - var(--header-h));
+    gap: 1px;
+    background: var(--border);
+    transition: background 0.3s;
+  }
+
+  .panel {
+    display: flex;
+    flex-direction: column;
+    background: var(--bg);
+    min-width: 0;
+    transition: background 0.3s;
+  }
+
+  .panel-header {
+    height: 32px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 0 10px;
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    flex-shrink: 0;
+    transition: background 0.3s, border-color 0.3s;
+  }
+
+  .favicon {
+    width: 14px;
+    height: 14px;
+    border-radius: 2px;
+    flex-shrink: 0;
+  }
+
+  .panel-name {
+    font-size: 12px;
+    font-weight: 400;
+    color: var(--muted);
+    flex: 1;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    transition: color 0.3s;
+  }
+
+  .panel-body {
+    flex: 1;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .panel-body iframe {
+    width: 100%;
+    height: 100%;
+    border: none;
+    display: block;
+  }
+
+  .placeholder {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    color: var(--muted);
+    font-size: 12px;
+    transition: color 0.3s;
+  }
+  .placeholder svg { opacity: 0.15; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">// SearchHub</div>
+  <div class="search-bar">
+    <input type="text" id="kw" placeholder="输入关键词，按 Enter 搜索…" autocomplete="off" />
+    <button onclick="doSearch()">SEARCH</button>
+  </div>
+  <div class="site-tabs" id="siteTabs"></div>
+  <button class="theme-toggle" id="themeToggle" onclick="toggleTheme()" title="切换明暗模式">☀️</button>
+</header>
+
+<div class="panels-grid" id="panelsGrid"></div>
+
+<script>
+// 固定展示的两个搜索引擎（并列）
+const MAIN_SITES = [
+  {
+    name: '必应',
+    favicon: 'https://www.bing.com/favicon.ico',
+    url: kw => `https://www.bing.com/search?q=${kw}`
+  },
+  {
+    name: '微信搜一搜',
+    favicon: 'https://weixin.sogou.com/favicon.ico',
+    url: kw => `https://weixin.sogou.com/weixin?type=2&query=${kw}`
+  }
+];
+
+// 点击直接跳转新标签页的搜索引擎
+const EXTERNAL_SITES = [
+  { name: '百度', favicon: 'https://www.baidu.com/favicon.ico', url: kw => `https://www.baidu.com/s?wd=${kw}` },
+  { name: 'B站', favicon: 'https://www.bilibili.com/favicon.ico', url: kw => `https://search.bilibili.com/all?keyword=${kw}` },
+  { name: '抖音', favicon: 'https://www.douyin.com/favicon.ico', url: kw => `https://www.douyin.com/search/${kw}` },
+  { name: '小红书', favicon: 'https://www.xiaohongshu.com/favicon.ico', url: kw => `https://www.xiaohongshu.com/search_result?keyword=${kw}` },
+  { name: '秘塔AI', favicon: 'https://metaso.cn/favicon.ico', url: kw => `https://metaso.cn/?q=${kw}` },
+  { name: 'GitHub', favicon: 'https://github.com/favicon.ico', url: kw => `https://github.com/search?q=${kw}&type=repositories` },
+  { name: '谷歌', favicon: 'https://www.google.com/favicon.ico', url: kw => `https://www.google.com/search?q=${kw}` },
+  { name: '知乎', favicon: 'https://www.zhihu.com/favicon.ico', url: kw => `https://www.zhihu.com/search?q=${kw}` }
+];
+
+// 主题切换
+function toggleTheme() {
+  const body = document.body;
+  const btn = document.getElementById('themeToggle');
+  const isDark = body.getAttribute('data-theme') === 'dark';
+  
+  if (isDark) {
+    body.removeAttribute('data-theme');
+    btn.textContent = '☀️';
+    localStorage.setItem('theme', 'light');
+  } else {
+    body.setAttribute('data-theme', 'dark');
+    btn.textContent = '🌙';
+    localStorage.setItem('theme', 'dark');
+  }
+}
+
+// 加载保存的主题
+function loadTheme() {
+  const saved = localStorage.getItem('theme');
+  const btn = document.getElementById('themeToggle');
+  if (saved === 'dark') {
+    document.body.setAttribute('data-theme', 'dark');
+    btn.textContent = '🌙';
+  }
+}
+
+// 初始化标签栏
+function initTabs() {
+  const tabs = document.getElementById('siteTabs');
+  EXTERNAL_SITES.forEach(site => {
+    const btn = document.createElement('button');
+    btn.className = 'site-tab';
+    btn.innerHTML = `<img src="${site.favicon}" onerror="this.style.display='none'" alt="">${site.name}`;
+    btn.onclick = () => openExternal(site);
+    tabs.appendChild(btn);
+  });
+}
+
+// 打开外部搜索引擎
+function openExternal(site) {
+  const kw = document.getElementById('kw').value.trim();
+  if (!kw) {
+    document.getElementById('kw').focus();
+    return;
+  }
+  window.open(site.url(encodeURIComponent(kw)), '_blank');
+}
+
+function doSearch() {
+  const val = document.getElementById('kw').value.trim();
+  if (!val) return;
+  renderPanels();
+}
+
+document.getElementById('kw').addEventListener('keydown', e => {
+  if (e.key === 'Enter') doSearch();
+});
+
+function renderPanels() {
+  const grid = document.getElementById('panelsGrid');
+  grid.innerHTML = '';
+  const kw = encodeURIComponent(document.getElementById('kw').value.trim());
+
+  MAIN_SITES.forEach(site => {
+    const panel = document.createElement('div');
+    panel.className = 'panel';
+    panel.innerHTML = `
+      <div class="panel-header">
+        <img class="favicon" src="${site.favicon}" onerror="this.style.display='none'" alt="">
+        <span class="panel-name">${site.name}</span>
+      </div>
+      <div class="panel-body">
+        <div class="placeholder" id="ph-${site.name}">
+          <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+          <span>加载中…</span>
+        </div>
+        <iframe
+          src="${site.url(kw)}"
+          sandbox="allow-scripts allow-same-origin allow-forms allow-popups"
+          onload="document.getElementById('ph-${site.name}').style.display='none'"
+          title="${site.name} 搜索结果"
+        ></iframe>
+      </div>
+    `;
+    grid.appendChild(panel);
+  });
+}
+
+// 初始化默认两列
+function initPanels() {
+  const grid = document.getElementById('panelsGrid');
+  MAIN_SITES.forEach(site => {
+    const panel = document.createElement('div');
+    panel.className = 'panel';
+    panel.innerHTML = `
+      <div class="panel-header">
+        <img class="favicon" src="${site.favicon}" onerror="this.style.display='none'" alt="">
+        <span class="panel-name">${site.name}</span>
+      </div>
+      <div class="panel-body">
+        <div class="placeholder">
+          <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+          <span>输入关键词后搜索</span>
+        </div>
+      </div>
+    `;
+    grid.appendChild(panel);
+  });
+}
+
+loadTheme();
+initTabs();
+initPanels();
+</script>
+</body>
+</html>
